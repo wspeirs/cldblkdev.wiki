@@ -47,6 +47,9 @@ struct request {
 #define NBD_CMD_FLAG_FUA    (1<<16)
 ```
 
+If the kernel is sending a write (`NBD_CMD_WRITE`) request, then `count` bytes must be read from the device. If it is a read request (`NBD_CMD_READ`), then `count` bytes are written to the device during the reply.
+
+
 ### Server -> Client -> Kernel
 ```
 struct reply {
