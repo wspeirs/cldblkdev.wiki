@@ -26,6 +26,54 @@ struct old_handshake {
 #define NBD_FLAG_SEND_TRIM  32
 ```
 
+## Pseudo-code for Kernel & Client
+
+```
+nbd = open(nbddev, O_RDWR); // open the device
+
+unsigned long size;
+int read_only = (flags & NBD_FLAG_READ_ONLY) ? 1 : 0;
+
+// check to see if the size in 4096 blocks is greater than uint64_t
+if (size64>>12 > (uint64_t)~0UL)
+    panic("Device too large.\n");
+
+else {
+    // set the block size to 4096
+    if (ioctl(nbd, NBD_SET_BLKSIZE, 4096UL) < 0)
+        panic("Ioctl/1.1a failed: %m\n");
+
+    // compute the size in blocks
+    size = (unsigned long)(size64>>12);
+
+    // set the size of the disk in blocks
+    if (ioctl(nbd, NBD_SET_SIZE_BLOCKS, size) < 0)
+        panic("Ioctl/1.1b failed: %m\n");
+
+    // set the block size
+    if (ioctl(nbd, NBD_SET_BLKSIZE, (unsigned long)blocksize) < 0)
+        panic("Ioctl/1.1c failed: %m\n");
+}
+
+// clear out the socket
+ioctl(nbd, NBD_CLEAR_SOCK);
+
+// set the flags
+ioctl(nbd, NBD_SET_FLAGS, (unsigned long) flags);
+
+// set the read-only flag
+if (ioctl(nbd, BLKROSET, (unsigned long) &read_only) < 0)
+    panic("Unable to set read-only attribute for device");
+
+// set the timeout
+if (ioctl(nbd, NBD_SET_TIMEOUT, (unsigned long)timeout) < 0)
+
+// set the socket
+if (ioctl(nbd, NBD_SET_SOCK, sock) < 0)
+
+// start everything
+if (ioctl(nbd, NBD_DO_IT) < 0)
+```
 
 ### Kernel -> Client -> Server
 ```
